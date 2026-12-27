@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
+  <link rel="icon" href="data:,">
   <title>Reliability &amp; Access Audit</title>
   <style>
     :root {
@@ -20,63 +21,134 @@
       --yellow: #ffd479;
       --red: #ff858c;
       font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
-      font-size: 14px;
+      font-size: 13px;
     }
     * { box-sizing: border-box; }
     html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; }
     body { background: var(--bg); color: var(--text); }
-    button { color: inherit; font: inherit; }
-    .app { display: grid; grid-template-rows: 76px 1fr 34px; height: 100dvh; min-height: 0; padding: 0 26px; }
-    header { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); gap: 16px; }
-    .brand { display: flex; align-items: center; gap: 14px; min-width: 0; }
-    .mark { display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid var(--cyan); color: var(--cyan); font-weight: 800; }
-    h1 { margin: 0; color: var(--blue); font-size: 16px; letter-spacing: .08em; text-transform: uppercase; }
-    .subtitle { margin-top: 5px; color: var(--muted); font-size: 11px; }
-    .timestamp { color: var(--muted); font-size: 11px; text-align: right; white-space: nowrap; }
-    main { display: grid; grid-template-columns: minmax(260px, 34%) 1fr; gap: 18px; min-height: 0; padding: 18px 0; }
-    .overview, .details { min-width: 0; min-height: 0; background: var(--panel); border: 1px solid var(--line); }
+    button, input { color: inherit; font: inherit; }
+    button { cursor: pointer; }
+    .app { display: grid; grid-template-rows: 68px auto 1fr 30px; height: 100dvh; min-height: 0; padding: 0 22px; }
+    header { display: flex; align-items: center; justify-content: space-between; min-width: 0; gap: 16px; border-bottom: 1px solid var(--line); }
+    .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .mark { display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid var(--cyan); color: var(--cyan); font-weight: 800; }
+    h1 { margin: 0; color: var(--blue); font-size: 15px; letter-spacing: .08em; text-transform: uppercase; }
+    .subtitle { margin-top: 4px; color: var(--muted); font-size: 10px; }
+    .timestamp { max-width: 45%; color: var(--muted); font-size: 10px; text-align: right; overflow-wrap: anywhere; }
+    .toolbar { display: flex; align-items: center; gap: 7px; min-width: 0; min-height: 44px; border-bottom: 1px solid var(--line); }
+    .tool-button, .small-button { padding: 7px 9px; border: 1px solid var(--line); background: var(--panel); color: var(--blue); white-space: nowrap; }
+    .tool-button:hover, .small-button:hover, .tool-button[aria-pressed="true"] { border-color: var(--cyan); background: var(--panel-raised); color: var(--cyan); }
+    .tool-button:disabled { cursor: not-allowed; opacity: .45; }
+    .search-wrap { position: relative; flex: 1; min-width: 115px; max-width: 280px; }
+    .search-wrap::before { position: absolute; top: 50%; left: 9px; color: var(--muted); content: "/"; transform: translateY(-50%); pointer-events: none; }
+    #search { width: 100%; padding: 7px 8px 7px 23px; border: 1px solid var(--line); background: var(--bg); color: var(--text); }
+    #search::placeholder, input::placeholder { color: var(--muted); }
+    .mode { margin-left: auto; overflow: hidden; color: var(--muted); font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+    .mode.local { color: var(--green); }
+    main { display: grid; grid-template-columns: minmax(245px, 33%) 1fr; gap: 14px; min-height: 0; padding: 14px 0; }
+    .overview, .details { min-width: 0; min-height: 0; border: 1px solid var(--line); background: var(--panel); }
     .overview { display: grid; grid-template-rows: auto 1fr; }
-    .summary { display: grid; grid-template-columns: repeat(3, 1fr); padding: 14px; border-bottom: 1px solid var(--line); gap: 8px; }
-    .metric { padding: 10px 8px; background: var(--bg); text-align: center; }
-    .metric strong { display: block; font-size: 22px; line-height: 1.25; }
-    .metric span { display: block; margin-top: 4px; color: var(--muted); font-size: 10px; letter-spacing: .1em; }
+    .summary { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 10px; border-bottom: 1px solid var(--line); }
+    .metric { min-width: 0; padding: 8px 4px; border: 1px solid transparent; background: var(--bg); text-align: center; cursor: pointer; }
+    .metric:hover, .metric[aria-pressed="true"] { border-color: var(--cyan); background: var(--panel-raised); }
+    .metric strong { display: block; font-size: 19px; line-height: 1.2; }
+    .metric span { display: block; margin-top: 4px; color: var(--muted); font-size: 9px; letter-spacing: .09em; }
     .pass { color: var(--green); } .warn { color: var(--yellow); } .fail { color: var(--red); } .skip { color: var(--muted); }
-    .target-list { min-height: 0; overflow: auto; padding: 8px; scrollbar-width: none; }
-    .target { display: block; width: 100%; padding: 13px; margin: 0 0 6px; border: 1px solid transparent; background: transparent; text-align: left; cursor: pointer; }
-    .target:hover, .target[aria-selected="true"] { background: var(--panel-raised); border-color: var(--line); }
-    .target:focus-visible, button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
-    .target-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .target-list { min-height: 0; overflow: auto; padding: 7px; scrollbar-width: none; }
+    .target-list::-webkit-scrollbar, .details::-webkit-scrollbar, .editor-list::-webkit-scrollbar, .dialog-body::-webkit-scrollbar { display: none; }
+    .target { display: block; width: 100%; padding: 11px; margin: 0 0 5px; border: 1px solid transparent; background: transparent; text-align: left; }
+    .target:hover, .target[aria-selected="true"] { border-color: var(--line); background: var(--panel-raised); }
+    .target:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+    .target-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
     .target-name { overflow: hidden; color: var(--blue); font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
-    .badge { font-size: 10px; letter-spacing: .06em; }
-    .target-url { display: block; margin-top: 7px; overflow: hidden; color: var(--muted); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
-    .details { padding: 20px 22px; overflow: auto; scrollbar-width: none; }
-    .target-list::-webkit-scrollbar, .details::-webkit-scrollbar { display: none; }
-    .detail-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
-    h2 { margin: 0; color: var(--cyan); font-size: 18px; }
-    .detail-url { margin-top: 8px; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
-    .check-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding-top: 15px; }
-    .check { min-width: 0; padding: 13px; background: var(--bg); border: 1px solid var(--line); }
-    .check-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--blue); font-size: 12px; font-weight: 700; }
-    .check-message { margin-top: 9px; color: var(--text); line-height: 1.5; overflow-wrap: anywhere; }
-    .check-meta { margin-top: 8px; color: var(--muted); font-size: 11px; overflow-wrap: anywhere; }
-    .remediation { margin-top: 10px; padding-top: 9px; border-top: 1px dashed var(--line); color: var(--yellow); font-size: 11px; line-height: 1.5; }
-    .remediation::before { content: "ACTION  "; color: var(--yellow); font-weight: 700; }
-    .empty { color: var(--muted); padding: 16px; }
-    footer { display: flex; align-items: center; justify-content: space-between; color: var(--muted); font-size: 10px; border-top: 1px solid var(--line); }
-    kbd { padding: 2px 5px; border: 1px solid var(--line); background: var(--panel); color: var(--blue); font: inherit; }
-    @media (max-width: 700px) {
-      .app { grid-template-rows: 64px 1fr 30px; padding: 0 12px; }
-      header { min-width: 0; }
-      .mark { display: none; } h1 { font-size: 13px; }
-      .timestamp { max-width: 45%; overflow: hidden; text-overflow: ellipsis; }
-      main { grid-template-columns: minmax(145px, 38%) 1fr; gap: 8px; padding: 9px 0; }
-      .summary { padding: 7px; gap: 4px; } .metric { padding: 8px 2px; }
-      .metric strong { font-size: 17px; } .metric span { font-size: 8px; }
-      .target { padding: 10px 7px; } .target-name { font-size: 11px; }
-      .details { padding: 13px 10px; } h2 { font-size: 14px; }
-      .check-grid { grid-template-columns: 1fr; gap: 7px; padding-top: 9px; }
-      .check { padding: 10px; } .check-message { font-size: 11px; }
-      footer { font-size: 9px; }
+    .badge { font-size: 9px; letter-spacing: .06em; white-space: nowrap; }
+    .target-url { display: block; margin-top: 6px; overflow: hidden; color: var(--muted); font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+    .regression { display: inline-block; margin-top: 7px; color: var(--red); font-size: 9px; }
+    .recovery { display: inline-block; margin-top: 7px; color: var(--green); font-size: 9px; }
+    .details { padding: 17px 19px; overflow: auto; scrollbar-width: none; }
+    .detail-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding-bottom: 13px; border-bottom: 1px solid var(--line); }
+    h2 { margin: 0; color: var(--cyan); font-size: 17px; }
+    .detail-url { margin-top: 7px; color: var(--muted); font-size: 11px; overflow-wrap: anywhere; }
+    .comparison { margin-top: 7px; color: var(--muted); font-size: 10px; line-height: 1.5; }
+    .comparison.regression { color: var(--red); }
+    .comparison.recovery { color: var(--green); }
+    .check-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding-top: 12px; }
+    .check { min-width: 0; padding: 11px; border: 1px solid var(--line); background: var(--bg); }
+    .check-title { display: flex; align-items: center; justify-content: space-between; gap: 7px; color: var(--blue); font-size: 11px; font-weight: 700; }
+    .check-message { margin-top: 8px; color: var(--text); font-size: 11px; line-height: 1.45; overflow-wrap: anywhere; }
+    .check-meta { margin-top: 7px; color: var(--muted); font-size: 10px; overflow-wrap: anywhere; }
+    .remediation { margin-top: 8px; padding-top: 7px; border-top: 1px dashed var(--line); color: var(--yellow); font-size: 10px; line-height: 1.45; }
+    .remediation-label { display: block; margin-bottom: 4px; color: var(--yellow); font-weight: 700; }
+    .small-button { margin-top: 7px; padding: 4px 6px; font-size: 9px; }
+    .empty { padding: 14px; color: var(--muted); font-size: 11px; }
+    footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; border-top: 1px solid var(--line); color: var(--muted); font-size: 9px; }
+    kbd { padding: 2px 4px; border: 1px solid var(--line); background: var(--panel); color: var(--blue); font: inherit; }
+    #notice { position: fixed; right: 18px; bottom: 42px; z-index: 4; color: var(--cyan); font-size: 10px; }
+    dialog { width: min(760px, calc(100vw - 28px)); max-height: calc(100dvh - 36px); padding: 0; overflow: hidden; border: 1px solid var(--cyan); background: var(--panel); color: var(--text); }
+    dialog::backdrop { background: rgb(0 5 9 / 78%); }
+    .dialog-shell { display: grid; grid-template-rows: auto 1fr auto; max-height: calc(100dvh - 38px); }
+    .dialog-header, .dialog-footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 11px 14px; border-bottom: 1px solid var(--line); }
+    .dialog-footer { justify-content: flex-start; border-top: 1px solid var(--line); border-bottom: 0; }
+    .dialog-body { display: grid; grid-template-columns: minmax(150px, 34%) 1fr; gap: 12px; min-height: 0; padding: 12px; overflow: auto; scrollbar-width: none; }
+    .editor-list { min-height: 180px; overflow: auto; scrollbar-width: none; }
+    .editor-target { display: block; width: 100%; padding: 8px; border: 1px solid transparent; background: transparent; color: var(--text); text-align: left; overflow-wrap: anywhere; }
+    .editor-target[aria-pressed="true"], .editor-target:hover { border-color: var(--line); background: var(--panel-raised); }
+    .editor-form { display: grid; align-content: start; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; min-width: 0; }
+    .field { display: grid; gap: 4px; color: var(--muted); font-size: 10px; }
+    .field input:not([type="checkbox"]) { width: 100%; min-width: 0; padding: 7px; border: 1px solid var(--line); background: var(--bg); color: var(--text); }
+    .field.wide { grid-column: 1 / -1; }
+    .check-field { display: flex; align-items: center; gap: 7px; color: var(--blue); font-size: 10px; }
+    .file-label { position: relative; }
+    .file-input { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+    .file-input:focus-visible + .tool-button { outline: 2px solid var(--cyan); outline-offset: 2px; }
+    #editor-status { min-height: 14px; color: var(--muted); font-size: 10px; }
+    #printReport { display: none; }
+    @media (max-width: 760px) {
+      .app { grid-template-rows: 58px auto 1fr 28px; padding: 0 10px; }
+      .mark { display: none; } h1 { font-size: 12px; } .subtitle { font-size: 8px; }
+      .toolbar { flex-wrap: wrap; align-content: center; gap: 4px; padding: 4px 0; }
+      .tool-button { padding: 5px 6px; font-size: 9px; }
+      .search-wrap { flex: 1 1 125px; max-width: none; }
+      #search { padding-top: 5px; padding-bottom: 5px; font-size: 10px; }
+      .mode { flex: 1 1 100%; margin-left: 0; }
+      main { grid-template-columns: minmax(130px, 38%) 1fr; gap: 7px; padding: 7px 0; }
+      .summary { gap: 3px; padding: 5px; } .metric { padding: 6px 2px; }
+      .metric strong { font-size: 15px; } .metric span { font-size: 7px; }
+      .target { padding: 8px 5px; } .target-name { font-size: 10px; } .target-url { font-size: 9px; }
+      .details { padding: 10px 8px; } h2 { font-size: 13px; }
+      .check-grid { grid-template-columns: 1fr; gap: 6px; padding-top: 8px; }
+      .check { padding: 8px; } .check-message { font-size: 10px; }
+      .dialog-body { grid-template-columns: minmax(110px, 32%) 1fr; gap: 7px; padding: 8px; }
+      .editor-form { gap: 6px; }
+      footer { font-size: 8px; }
+    }
+    @media (max-width: 440px) {
+      .app { padding: 0 6px; }
+      .toolbar { min-height: 66px; }
+      .tool-button { font-size: 8px; }
+      main { grid-template-columns: minmax(105px, 35%) 1fr; gap: 4px; }
+      .target-list { padding: 4px; }
+      .details { padding: 8px 5px; }
+      .dialog-body { grid-template-columns: 1fr; }
+      .editor-list { max-height: 110px; min-height: 60px; }
+      .editor-form { grid-template-columns: 1fr 1fr; }
+    }
+    @media print {
+      :root { color-scheme: light; font-family: Arial, sans-serif; font-size: 10pt; }
+      html, body { width: auto; height: auto; overflow: visible; background: #fff; color: #111; }
+      .app, dialog, #notice { display: none !important; }
+      #printReport { display: block !important; padding: 0; color: #111; }
+      #printReport h1 { color: #07566a; font-size: 20pt; }
+      #printReport h2 { margin: 14pt 0 3pt; color: #07566a; font-size: 14pt; }
+      #printReport h3 { margin: 9pt 0 4pt; font-size: 10pt; }
+      #printReport .print-target { padding: 8pt 0; border-bottom: 1px solid #aaa; break-inside: avoid; }
+      #printReport p { margin: 3pt 0; line-height: 1.35; }
+      #printReport .print-action { color: #543f00; }
+      #printReport .print-status { font-weight: bold; }
+      #printReport .print-status.pass { color: #146b38; }
+      #printReport .print-status.warn { color: #785500; }
+      #printReport .print-status.fail { color: #9b1c28; }
+      #printReport .print-muted { color: #555; }
     }
   </style>
 </head>
@@ -92,68 +164,289 @@
       </div>
       <div class="timestamp" id="timestamp"></div>
     </header>
+    <section class="toolbar" aria-label="Audit actions">
+      <label class="search-wrap">
+        <input id="search" type="search" aria-label="Search targets (press slash to focus)" placeholder="Search targets">
+      </label>
+      <button class="tool-button" id="openEditor" type="button">Targets</button>
+      <button class="tool-button" id="copySelected" type="button">Copy selected MD</button>
+      <button class="tool-button" id="copyAll" type="button">Copy full MD</button>
+      <button class="tool-button" id="exportReport" type="button">Export Report</button>
+      <button class="tool-button" id="runAudit" type="button" hidden>Run Audit</button>
+      <span class="mode" id="mode" role="status">Static Snapshot (CLI/Workflow updates)</span>
+    </section>
     <main>
       <section class="overview" aria-label="Audit targets">
-        <div class="summary" id="summary"></div>
+        <div class="summary" id="summary" role="group" aria-label="Filter by target status"></div>
         <nav class="target-list" id="targets" role="listbox" aria-label="Targets"></nav>
       </section>
       <section class="details" id="details" aria-live="polite" aria-label="Selected target details"></section>
     </main>
     <footer>
       <span>LOCAL SNAPSHOT · NO EXTERNAL ASSETS</span>
-      <span><kbd>↑</kbd> <kbd>↓</kbd> navigate &nbsp; <kbd>↵</kbd> inspect</span>
+      <span><kbd>/</kbd> search &nbsp; <kbd>↑</kbd> <kbd>↓</kbd> select &nbsp; <kbd>↵</kbd> inspect</span>
     </footer>
   </div>
+  <div id="notice" role="status" aria-live="polite"></div>
+  <section id="printReport" aria-label="Printable audit report"></section>
+
+  <dialog id="configDialog" aria-labelledby="dialogTitle">
+    <div class="dialog-shell">
+      <div class="dialog-header">
+        <strong id="dialogTitle">TARGET CONFIGURATION · LOCAL DRAFT</strong>
+        <button class="tool-button" id="closeEditor" type="button">Close</button>
+      </div>
+      <div class="dialog-body">
+        <div>
+          <div class="editor-list" id="editorTargets" role="listbox" aria-label="Draft targets"></div>
+          <button class="small-button" id="addTarget" type="button">+ Add target</button>
+        </div>
+        <form class="editor-form" id="targetForm">
+          <label class="field wide">Label
+            <input id="targetName" required maxlength="120" autocomplete="off">
+          </label>
+          <label class="field wide">URL
+            <input id="targetUrl" type="url" required placeholder="https://example.com" autocomplete="url">
+          </label>
+          <label class="field">Request timeout (seconds)
+            <input id="targetTimeout" type="number" min="0.1" max="120" step="0.1" placeholder="Default: 10">
+          </label>
+          <label class="field">TLS warning (days)
+            <input id="tlsWarnDays" type="number" min="2" max="3650" step="1" value="30" required>
+          </label>
+          <label class="field">TLS critical (days)
+            <input id="tlsCriticalDays" type="number" min="1" max="3649" step="1" value="7" required>
+          </label>
+          <span></span>
+          <label class="check-field"><input id="targetEnabled" type="checkbox" checked> Enabled</label>
+          <label class="check-field"><input id="targetDns" type="checkbox"> Check DNS</label>
+          <div class="field wide" id="editor-status" role="status"></div>
+          <div class="field wide" style="display:flex;flex-direction:row;gap:6px;flex-wrap:wrap">
+            <button class="small-button" id="deleteTarget" type="button">Delete</button>
+            <button class="small-button" id="saveDraft" type="button">Save Draft</button>
+            <button class="small-button" id="saveAndRun" type="button" disabled>Save &amp; Run Locally</button>
+          </div>
+        </form>
+      </div>
+      <div class="dialog-footer">
+        <label class="file-label">
+          <input class="file-input" id="importTargets" type="file" accept="application/json,.json">
+          <span class="tool-button">Import targets.json</span>
+        </label>
+        <button class="tool-button" id="exportTargets" type="button">Export targets.json</button>
+        <label class="file-label">
+          <input class="file-input" id="loadReport" type="file" accept="application/json,.json">
+          <span class="tool-button">Load report.json</span>
+        </label>
+        <button class="tool-button" id="clearComparison" type="button" hidden>Clear comparison</button>
+      </div>
+    </div>
+  </dialog>
+
   <script>
     "use strict";
-    const report = __REPORT_DATA__;
+    let report = __REPORT_DATA__;
+    let baseline = null;
+    let selected = 0;
+    let activeFilter = "ALL";
+    let localServerAvailable = false;
+    let draftTargets = readSavedDraft();
+    let editorIndex = -1;
+
     const targetsElement = document.getElementById("targets");
     const detailsElement = document.getElementById("details");
-    let selected = 0;
+    const searchElement = document.getElementById("search");
+    const dialog = document.getElementById("configDialog");
+    const editorStatus = document.getElementById("editor-status");
+    const statusRank = { PASS: 0, WARN: 1, FAIL: 2, SKIP: -1 };
+    const checkLabels = {
+      uptime: "HTTP / UPTIME",
+      tls: "TLS CERTIFICATE",
+      dns: "DNS RESOLUTION"
+    };
 
     function element(tag, className, text) {
       const node = document.createElement(tag);
       if (className) node.className = className;
-      if (text !== undefined) node.textContent = text;
+      if (text !== undefined) node.textContent = String(text);
       return node;
     }
 
     function statusClass(status) { return (status || "SKIP").toLowerCase(); }
 
-    function renderSummary() {
-      const root = document.getElementById("summary");
-      [["pass", "PASS"], ["warn", "WARN"], ["fail", "FAIL"]].forEach(([key, label]) => {
-        const metric = element("div", "metric");
-        metric.append(element("strong", key, report.summary[key] ?? 0));
-        metric.append(element("span", "", label));
-        root.append(metric);
+    function announce(message) {
+      const notice = document.getElementById("notice");
+      notice.textContent = message;
+      window.clearTimeout(announce.timer);
+      announce.timer = window.setTimeout(() => { notice.textContent = ""; }, 3500);
+    }
+
+    function readSavedDraft() {
+      try {
+        const saved = localStorage.getItem("reliability-audit-targets");
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed) && parsed.every(target => target && typeof target === "object" && !Array.isArray(target))) {
+            return parsed.map(target => ({
+              ...target,
+              name: typeof target.name === "string" ? target.name : "",
+              url: typeof target.url === "string" ? target.url : "",
+              enabled: target.enabled !== false,
+              check_dns: target.check_dns === true
+            }));
+          }
+          throw new Error("Saved target draft has an invalid structure.");
+        }
+      } catch (_) {
+        window.setTimeout(() => announce("Saved draft could not be read; using report targets."), 0);
+      }
+      return (report.targets || []).map(target => ({
+        name: target.name || "",
+        url: target.url || "",
+        enabled: true,
+        check_dns: Boolean(target.check_dns),
+        timeout: target.timeout,
+        tls_warn_days: target.tls_warn_days ?? 30,
+        tls_critical_days: target.tls_critical_days ?? 7
+      }));
+    }
+
+    function persistDraft(message = "Draft saved in this browser.") {
+      try {
+        localStorage.setItem("reliability-audit-targets", JSON.stringify(draftTargets));
+        editorStatus.textContent = message;
+      } catch (error) {
+        editorStatus.textContent = `Could not save local draft: ${error.message}`;
+      }
+    }
+
+    function statusCounts() {
+      return report.targets.reduce((counts, target) => {
+        const status = statusRank[target.status] === undefined ? "SKIP" : target.status;
+        counts[status] = (counts[status] || 0) + 1;
+        return counts;
+      }, { PASS: 0, WARN: 0, FAIL: 0, SKIP: 0 });
+    }
+
+    function filteredIndices() {
+      const query = searchElement.value.trim().toLocaleLowerCase();
+      return report.targets.map((_, index) => index).filter(index => {
+        const target = report.targets[index];
+        const statusMatches = activeFilter === "ALL" || target.status === activeFilter;
+        const queryMatches = !query || `${target.name || ""} ${target.url || ""}`.toLocaleLowerCase().includes(query);
+        return statusMatches && queryMatches;
       });
     }
 
-    function renderDetails(index) {
-      const target = report.targets[index];
-      detailsElement.replaceChildren();
-      const heading = element("div", "detail-heading");
-      const copy = element("div");
-      copy.append(element("h2", "", target.name || "Unnamed target"));
-      copy.append(element("div", "detail-url", target.url || "No URL configured"));
-      heading.append(copy);
-      heading.append(element("span", `badge ${statusClass(target.status)}`, target.status));
-      detailsElement.append(heading);
-
-      const grid = element("div", "check-grid");
-      const labels = { uptime: "HTTP / UPTIME", tls: "TLS CERTIFICATE", dns: "DNS RESOLUTION" };
-      Object.entries(target.checks || {}).forEach(([name, check]) => {
-        if (name === "headers") {
-          Object.entries(check || {}).forEach(([header, item]) => {
-            grid.append(checkCard(header.toUpperCase(), item));
-          });
-        } else {
-          grid.append(checkCard(labels[name] || name.toUpperCase(), check));
-        }
+    function renderSummary() {
+      const root = document.getElementById("summary");
+      root.replaceChildren();
+      const counts = statusCounts();
+      const filters = [
+        ["ALL", report.targets.length, ""],
+        ["PASS", counts.PASS, "pass"],
+        ["WARN", counts.WARN, "warn"],
+        ["FAIL", counts.FAIL, "fail"]
+      ];
+      filters.forEach(([status, count, color]) => {
+        const tile = element("button", `metric ${color}`);
+        tile.type = "button";
+        tile.setAttribute("aria-pressed", String(activeFilter === status));
+        tile.setAttribute("aria-label", `${status === "ALL" ? "All" : status} targets: ${count}. Toggle filter.`);
+        tile.append(element("strong", "", count), element("span", "", status));
+        tile.addEventListener("click", () => {
+          activeFilter = activeFilter === status && status !== "ALL" ? "ALL" : status;
+          reconcileSelection();
+          render();
+        });
+        root.append(tile);
       });
-      if (!grid.childElementCount) grid.append(element("div", "empty", "No check results available."));
-      detailsElement.append(grid);
+    }
+
+    function findBaselineTarget(target) {
+      if (!baseline) return null;
+      return baseline.targets.find(previous =>
+        target.url && previous.url
+          ? previous.url === target.url
+          : previous.name === target.name
+      ) || null;
+    }
+
+    function compareTarget(target) {
+      const previous = findBaselineTarget(target);
+      if (!previous) return null;
+      const oldStatus = previous.status || "SKIP";
+      const currentStatus = target.status || "SKIP";
+      const statusChanged = oldStatus !== currentStatus;
+      const statusComparable = statusRank[currentStatus] >= 0 && statusRank[oldStatus] >= 0;
+      const statusRegressed = statusComparable && statusRank[currentStatus] > statusRank[oldStatus];
+      const statusImproved = statusComparable && statusRank[currentStatus] < statusRank[oldStatus];
+      const before = previous.checks?.uptime?.latency_ms;
+      const after = target.checks?.uptime?.latency_ms;
+      const latencyDelta = Number.isFinite(before) && Number.isFinite(after) ? after - before : null;
+      const latencyRegressed = latencyDelta !== null &&
+        latencyDelta > Math.max(50, Math.abs(before) * 0.2);
+      return {
+        previous,
+        statusChanged,
+        statusRegressed,
+        statusImproved,
+        oldStatus,
+        currentStatus,
+        latencyDelta,
+        latencyRegressed
+      };
+    }
+
+    function comparisonLabel(target) {
+      const comparison = compareTarget(target);
+      if (!comparison) return "";
+      const parts = [];
+      if (comparison.statusChanged) {
+        parts.push(`${comparison.statusRegressed ? "STATUS REGRESSION" : "STATUS"} ${comparison.oldStatus} → ${comparison.currentStatus}`);
+      }
+      if (comparison.latencyDelta !== null && comparison.latencyDelta !== 0) {
+        const delta = comparison.latencyDelta;
+        parts.push(`${comparison.latencyRegressed ? "LATENCY REGRESSION " : "LATENCY "}${delta > 0 ? "+" : ""}${Math.round(delta)} ms`);
+      }
+      return parts.join(" · ");
+    }
+
+    function comparisonTone(target) {
+      const comparison = compareTarget(target);
+      if (!comparison) return "";
+      if (comparison.statusRegressed || comparison.latencyRegressed) return "regression";
+      if (comparison.statusImproved || comparison.latencyDelta < 0) return "recovery";
+      return "";
+    }
+
+    function renderTargets() {
+      targetsElement.replaceChildren();
+      const indices = filteredIndices();
+      if (!indices.length) {
+        targetsElement.append(element("div", "empty", "No targets match this filter/search."));
+        return;
+      }
+      indices.forEach((index, position) => {
+        const target = report.targets[index];
+        const button = element("button", "target");
+        button.type = "button";
+        button.setAttribute("role", "option");
+        button.setAttribute("aria-selected", String(index === selected));
+        button.setAttribute("aria-posinset", String(position + 1));
+        button.setAttribute("aria-setsize", String(indices.length));
+        button.setAttribute("aria-label", `${target.name}: ${target.status}`);
+        const top = element("span", "target-top");
+        top.append(element("span", "target-name", target.name || "Unnamed target"));
+        top.append(element("span", `badge ${statusClass(target.status)}`, target.status));
+        button.append(top, element("span", "target-url", target.url || "No URL configured"));
+        const compared = comparisonLabel(target);
+        if (compared) {
+          button.append(element("span", `comparison ${comparisonTone(target)}`, compared));
+        }
+        button.addEventListener("click", () => selectTarget(index, true));
+        targetsElement.append(button);
+      });
     }
 
     function checkCard(label, check) {
@@ -171,50 +464,484 @@
       }
       if (check.addresses?.length) meta.push(`IP: ${check.addresses.join(", ")}`);
       if (meta.length) card.append(element("div", "check-meta", meta.join(" · ")));
-      if (check.remediation) card.append(element("div", "remediation", check.remediation));
+      if (check.remediation) {
+        const action = element("div", "remediation");
+        action.append(element("span", "remediation-label", "ACTION"), document.createTextNode(check.remediation));
+        card.append(action);
+        if (check.status === "WARN" || check.status === "FAIL") {
+          const copy = element("button", "small-button", "Copy Remediation");
+          copy.type = "button";
+          copy.addEventListener("click", () => copyText(check.remediation, "Remediation copied."));
+          card.append(copy);
+        }
+      }
       return card;
     }
 
-    function renderTargets() {
-      targetsElement.replaceChildren();
-      report.targets.forEach((target, index) => {
-        const button = element("button", "target");
-        button.type = "button";
-        button.setAttribute("role", "option");
-        button.setAttribute("aria-selected", String(index === selected));
-        button.setAttribute("aria-label", `${target.name}: ${target.status}`);
-        const top = element("span", "target-top");
-        top.append(element("span", "target-name", target.name || "Unnamed target"));
-        top.append(element("span", `badge ${statusClass(target.status)}`, target.status));
-        button.append(top, element("span", "target-url", target.url || "No URL configured"));
-        button.addEventListener("click", () => selectTarget(index));
-        targetsElement.append(button);
+    function renderDetails() {
+      detailsElement.replaceChildren();
+      const target = report.targets[selected];
+      if (!target || !filteredIndices().includes(selected)) {
+        detailsElement.append(element("div", "empty", "Select a visible target to inspect its findings."));
+        return;
+      }
+      const heading = element("div", "detail-heading");
+      const copy = element("div");
+      copy.append(element("h2", "", target.name || "Unnamed target"));
+      copy.append(element("div", "detail-url", target.url || "No URL configured"));
+      if (baseline) {
+        const stamp = baseline.timestamp ? `BASELINE ${baseline.timestamp}` : "BASELINE REPORT";
+        copy.append(element(
+          "div",
+          `comparison ${comparisonTone(target)}`,
+          `${stamp}${comparisonLabel(target) ? ` · ${comparisonLabel(target)}` : " · No status/latency change"}`
+        ));
+      }
+      heading.append(copy);
+      heading.append(element("span", `badge ${statusClass(target.status)}`, target.status));
+      detailsElement.append(heading);
+
+      const grid = element("div", "check-grid");
+      Object.entries(target.checks || {}).forEach(([name, check]) => {
+        if (name === "headers") {
+          Object.entries(check || {}).forEach(([header, item]) => {
+            grid.append(checkCard(header.toUpperCase(), item));
+          });
+        } else {
+          grid.append(checkCard(checkLabels[name] || name.toUpperCase(), check));
+        }
+      });
+      if (!grid.childElementCount) grid.append(element("div", "empty", "No check results available."));
+      detailsElement.append(grid);
+    }
+
+    function renderPrintReport() {
+      const root = document.getElementById("printReport");
+      root.replaceChildren();
+      root.append(element("h1", "", "Reliability & Access-Hygiene Audit"));
+      root.append(element("p", "print-muted", `Generated ${report.timestamp || "unknown"} · ${report.targets.length} targets`));
+      root.append(element("p", "print-status", `Counts: ${report.summary.pass || 0} PASS · ${report.summary.warn || 0} WARN · ${report.summary.fail || 0} FAIL`));
+      if (baseline) root.append(element("p", "print-muted", `Compared with ${baseline.timestamp || "loaded baseline report"}`));
+      report.targets.forEach(target => {
+        const section = element("section", "print-target");
+        const heading = element("h2");
+        heading.append(document.createTextNode(`${target.name || "Unnamed target"} — `));
+        heading.append(element("span", `print-status ${statusClass(target.status)}`, target.status));
+        section.append(heading, element("p", "print-muted", target.url || "No URL configured"));
+        const compared = comparisonLabel(target);
+        if (compared) section.append(element("p", "print-status", compared));
+        Object.entries(target.checks || {}).forEach(([name, check]) => {
+          if (name === "headers") {
+            Object.entries(check || {}).forEach(([header, item]) => appendPrintCheck(section, header.toUpperCase(), item));
+          } else {
+            appendPrintCheck(section, checkLabels[name] || name.toUpperCase(), check);
+          }
+        });
+        root.append(section);
       });
     }
 
-    function selectTarget(index) {
-      if (!report.targets.length) return;
-      selected = (index + report.targets.length) % report.targets.length;
-      renderTargets();
-      renderDetails(selected);
-      targetsElement.children[selected]?.focus();
+    function appendPrintCheck(section, label, check) {
+      const title = element("h3");
+      title.append(document.createTextNode(`${label} — `));
+      title.append(element("span", `print-status ${statusClass(check.status)}`, check.status));
+      section.append(title, element("p", "", check.message || "No details."));
+      if (check.remediation) section.append(element("p", "print-action", `Remediation: ${check.remediation}`));
+      const meta = [];
+      if (check.status_code !== undefined) meta.push(`HTTP ${check.status_code}`);
+      if (check.latency_ms !== undefined) meta.push(`${check.latency_ms} ms`);
+      if (check.issuer) meta.push(`Issuer: ${check.issuer}`);
+      if (check.days_until_expiration !== undefined && check.days_until_expiration !== null) meta.push(`${check.days_until_expiration} days to expiry`);
+      if (check.addresses?.length) meta.push(`IP: ${check.addresses.join(", ")}`);
+      if (meta.length) section.append(element("p", "print-muted", meta.join(" · ")));
     }
 
+    function render() {
+      renderSummary();
+      renderTargets();
+      renderDetails();
+      renderPrintReport();
+      document.getElementById("timestamp").textContent = `LAST RUN  ${report.timestamp || "unknown"}`;
+      document.getElementById("clearComparison").hidden = !baseline;
+    }
+
+    function reconcileSelection() {
+      const indices = filteredIndices();
+      if (indices.length && !indices.includes(selected)) selected = indices[0];
+      if (!indices.length) selected = -1;
+    }
+
+    function selectTarget(index, focus = false) {
+      const indices = filteredIndices();
+      if (!indices.length) return;
+      selected = indices.includes(index) ? index : indices[0];
+      renderTargets();
+      renderDetails();
+      if (focus) targetsElement.querySelector(`[aria-selected="true"]`)?.focus();
+    }
+
+    function targetMarkdown(target) {
+      const lines = [`## ${target.name || "Unnamed target"} — ${target.status}`, "", `URL: ${target.url || "not configured"}`, ""];
+      Object.entries(target.checks || {}).forEach(([name, check]) => {
+        if (name === "headers") {
+          Object.entries(check || {}).forEach(([header, item]) => appendMarkdownCheck(lines, header.toUpperCase(), item));
+        } else {
+          appendMarkdownCheck(lines, checkLabels[name] || name.toUpperCase(), check);
+        }
+      });
+      const compared = comparisonLabel(target);
+      if (compared) lines.push(`Comparison: ${compared}`);
+      return lines.join("\n");
+    }
+
+    function appendMarkdownCheck(lines, label, check) {
+      lines.push(`- **${label}: ${check.status}** — ${check.message || "No details."}`);
+      if (check.remediation) lines.push(`  - Remediation: ${check.remediation}`);
+    }
+
+    function markdownSummary(fullReport) {
+      const selectedTarget = report.targets[selected];
+      const targets = fullReport ? report.targets : (selectedTarget ? [selectedTarget] : []);
+      const title = fullReport ? "# Reliability & Access Audit" : "# Target Audit Summary";
+      return [
+        title,
+        "",
+        `Generated: ${report.timestamp || "unknown"}`,
+        `Counts: ${report.summary.pass || 0} PASS · ${report.summary.warn || 0} WARN · ${report.summary.fail || 0} FAIL · ${report.summary.skip || 0} SKIP`,
+        "",
+        ...targets.map(targetMarkdown)
+      ].join("\n");
+    }
+
+    async function copyText(text, message) {
+      try {
+        if (navigator.clipboard?.writeText) {
+          await navigator.clipboard.writeText(text);
+        } else {
+          throw new Error("Clipboard API unavailable");
+        }
+      } catch (_) {
+        const area = document.createElement("textarea");
+        area.value = text;
+        area.style.position = "fixed";
+        area.style.opacity = "0";
+        document.body.append(area);
+        area.select();
+        let copied = false;
+        try {
+          copied = document.execCommand("copy");
+        } catch (_) {
+          copied = false;
+        }
+        area.remove();
+        if (!copied) {
+          announce("Clipboard is unavailable in this browser context.");
+          return;
+        }
+      }
+      announce(message);
+    }
+
+    function setLocalMode(available, message) {
+      localServerAvailable = available;
+      const mode = document.getElementById("mode");
+      mode.classList.toggle("local", available);
+      mode.textContent = message;
+      document.getElementById("runAudit").hidden = !available;
+      document.getElementById("saveAndRun").disabled = !available;
+    }
+
+    function replaceReport(nextReport) {
+      if (!nextReport || !Array.isArray(nextReport.targets) || !nextReport.summary) {
+        throw new Error("File is not a valid audit report.");
+      }
+      report = nextReport;
+      selected = report.targets.length ? 0 : -1;
+      reconcileSelection();
+      render();
+    }
+
+    async function connectLocalServer() {
+      const localHost = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
+      if (location.protocol !== "http:" || !localHost) {
+        setLocalMode(false, "Static Snapshot (CLI/Workflow updates)");
+        return;
+      }
+      try {
+        const response = await fetch("/api/report", { cache: "no-store" });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const snapshot = await response.json();
+        replaceReport(snapshot);
+        setLocalMode(true, "LOCAL SERVER · ON-DEMAND RUN READY");
+      } catch (_) {
+        setLocalMode(false, "Static Snapshot (CLI/Workflow updates)");
+      }
+    }
+
+    function currentDraftFromForm() {
+      const value = {
+        name: document.getElementById("targetName").value.trim(),
+        url: document.getElementById("targetUrl").value.trim(),
+        enabled: document.getElementById("targetEnabled").checked,
+        check_dns: document.getElementById("targetDns").checked,
+        tls_warn_days: Number(document.getElementById("tlsWarnDays").value),
+        tls_critical_days: Number(document.getElementById("tlsCriticalDays").value)
+      };
+      const timeout = document.getElementById("targetTimeout").value;
+      if (timeout) value.timeout = Number(timeout);
+      return value;
+    }
+
+    function storeCurrentDraft() {
+      if (editorIndex < 0) return;
+      draftTargets[editorIndex] = currentDraftFromForm();
+      persistDraft();
+      renderEditorTargets();
+    }
+
+    function renderEditorTargets() {
+      const list = document.getElementById("editorTargets");
+      list.replaceChildren();
+      draftTargets.forEach((target, index) => {
+        const button = element("button", "editor-target", `${target.enabled === false ? "○ " : "● "}${target.name || "Untitled"}\n${target.url || "No URL"}`);
+        button.type = "button";
+        button.setAttribute("role", "option");
+        button.setAttribute("aria-pressed", String(index === editorIndex));
+        button.addEventListener("click", () => loadEditorTarget(index));
+        list.append(button);
+      });
+    }
+
+    function loadEditorTarget(index) {
+      editorIndex = index;
+      const target = draftTargets[index];
+      document.getElementById("targetName").value = target.name || "";
+      document.getElementById("targetUrl").value = target.url || "";
+      document.getElementById("targetEnabled").checked = target.enabled !== false;
+      document.getElementById("targetDns").checked = Boolean(target.check_dns);
+      document.getElementById("targetTimeout").value = target.timeout ?? "";
+      document.getElementById("tlsWarnDays").value = target.tls_warn_days ?? 30;
+      document.getElementById("tlsCriticalDays").value = target.tls_critical_days ?? 7;
+      renderEditorTargets();
+      editorStatus.textContent = "";
+    }
+
+    function setDraftTargets(targets) {
+      if (!Array.isArray(targets) || !targets.length) throw new Error("targets.json must contain at least one target.");
+      targets.forEach((target, index) => {
+        if (!target || typeof target !== "object" || Array.isArray(target)) throw new Error(`Target ${index + 1} must be an object.`);
+        if (target.enabled !== undefined && typeof target.enabled !== "boolean") throw new Error(`Target ${index + 1} enabled must be true or false.`);
+        if (target.check_dns !== undefined && typeof target.check_dns !== "boolean") throw new Error(`Target ${index + 1} check_dns must be true or false.`);
+      });
+      const importedTargets = targets.map(target => ({
+        name: String(target.name || target.label || ""),
+        url: target.url,
+        enabled: target.enabled !== false,
+        check_dns: Boolean(target.check_dns),
+        ...(target.timeout !== undefined ? { timeout: Number(target.timeout) } : {}),
+        tls_warn_days: Number(target.tls_warn_days ?? 30),
+        tls_critical_days: Number(target.tls_critical_days ?? 7)
+      }));
+      validateDraftTargets(importedTargets);
+      draftTargets = importedTargets;
+      editorIndex = 0;
+      persistDraft("Imported targets saved as a local draft.");
+      renderEditorTargets();
+      loadEditorTarget(0);
+    }
+
+    function validateDraftTargets(targets) {
+      if (!targets.length) throw new Error("Add at least one target.");
+      targets.forEach((target, index) => {
+        if (!target.name || !target.url) throw new Error(`Target ${index + 1} needs a label and URL.`);
+        let parsed;
+        try {
+          parsed = new URL(target.url);
+        } catch (_) {
+          throw new Error(`Target ${index + 1} has an invalid URL.`);
+        }
+        if (!["http:", "https:"].includes(parsed.protocol) || !parsed.hostname) {
+          throw new Error(`Target ${index + 1} needs an absolute HTTP(S) URL.`);
+        }
+        if (target.timeout !== undefined && (!Number.isFinite(target.timeout) || target.timeout <= 0 || target.timeout > 120)) {
+          throw new Error(`Target ${index + 1} timeout must be greater than 0 and at most 120 seconds.`);
+        }
+        if (!Number.isInteger(target.tls_warn_days) || !Number.isInteger(target.tls_critical_days) ||
+            target.tls_critical_days <= 0 || target.tls_warn_days <= target.tls_critical_days) {
+          throw new Error(`Target ${index + 1} needs a warning threshold greater than its positive critical threshold.`);
+        }
+      });
+    }
+
+    function downloadJson(filename, data) {
+      const blob = new Blob([`${JSON.stringify(data, null, 2)}\n`], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const link = element("a");
+      link.href = url;
+      link.download = filename;
+      link.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    async function readJsonFile(file) {
+      if (!file) return null;
+      return JSON.parse(await file.text());
+    }
+
+    async function runLocalAudit() {
+      if (!localServerAvailable) return;
+      storeCurrentDraft();
+      try {
+        validateDraftTargets(draftTargets);
+        const response = await fetch("/api/run", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ targets: draftTargets })
+        });
+        const payload = await response.json();
+        if (!response.ok) throw new Error(payload.error || `HTTP ${response.status}`);
+        replaceReport(payload);
+        setLocalMode(true, "LOCAL SERVER · REPORT UPDATED");
+        announce("Audit completed; current report and dashboard refreshed.");
+      } catch (error) {
+        announce(`Local audit failed: ${error.message}`);
+      }
+    }
+
+    document.getElementById("openEditor").addEventListener("click", () => {
+      renderEditorTargets();
+      if (draftTargets.length) loadEditorTarget(Math.min(Math.max(editorIndex, 0), draftTargets.length - 1));
+      dialog.showModal();
+    });
+    document.getElementById("closeEditor").addEventListener("click", () => dialog.close());
+    document.getElementById("addTarget").addEventListener("click", () => {
+      draftTargets.push({
+        name: "New endpoint",
+        url: "https://",
+        enabled: true,
+        check_dns: false,
+        tls_warn_days: 30,
+        tls_critical_days: 7
+      });
+      editorIndex = draftTargets.length - 1;
+      persistDraft("New target added to the local draft.");
+      loadEditorTarget(editorIndex);
+    });
+    document.getElementById("deleteTarget").addEventListener("click", () => {
+      if (editorIndex < 0) return;
+      draftTargets.splice(editorIndex, 1);
+      if (!draftTargets.length) {
+        editorIndex = -1;
+        persistDraft("Target deleted. Add a target to continue.");
+        renderEditorTargets();
+        document.getElementById("targetForm").reset();
+      } else {
+        editorIndex = Math.min(editorIndex, draftTargets.length - 1);
+        persistDraft("Target deleted from the local draft.");
+        loadEditorTarget(editorIndex);
+      }
+    });
+    document.getElementById("targetForm").addEventListener("input", storeCurrentDraft);
+    document.getElementById("saveDraft").addEventListener("click", () => {
+      storeCurrentDraft();
+      const target = draftTargets[editorIndex];
+      if (!target) {
+        editorStatus.textContent = "Add a target before saving this draft.";
+        return;
+      }
+      try {
+        validateDraftTargets([target]);
+      } catch (error) {
+        editorStatus.textContent = error.message;
+        return;
+      }
+      persistDraft("Draft saved in this browser.");
+      announce("Target draft saved locally.");
+    });
+    document.getElementById("saveAndRun").addEventListener("click", runLocalAudit);
+    document.getElementById("exportTargets").addEventListener("click", () => {
+      storeCurrentDraft();
+      downloadJson("targets.json", { targets: draftTargets });
+      announce("targets.json exported.");
+    });
+    document.getElementById("importTargets").addEventListener("change", async event => {
+      try {
+        const data = await readJsonFile(event.target.files[0]);
+        if (data) setDraftTargets(data.targets);
+      } catch (error) {
+        editorStatus.textContent = `Import failed: ${error.message}`;
+      } finally {
+        event.target.value = "";
+      }
+    });
+    document.getElementById("loadReport").addEventListener("change", async event => {
+      try {
+        const data = await readJsonFile(event.target.files[0]);
+        if (data) {
+          if (!Array.isArray(data.targets) || !data.summary) throw new Error("File is not a valid report.json.");
+          baseline = data;
+          document.getElementById("clearComparison").hidden = false;
+          render();
+          announce("Baseline report loaded; regressions are highlighted.");
+        }
+      } catch (error) {
+        editorStatus.textContent = `Report load failed: ${error.message}`;
+        announce(`Could not load report: ${error.message}`);
+      } finally {
+        event.target.value = "";
+      }
+    });
+    document.getElementById("clearComparison").addEventListener("click", () => {
+      baseline = null;
+      render();
+      announce("Comparison cleared.");
+    });
+    document.getElementById("copySelected").addEventListener("click", () => {
+      const target = report.targets[selected];
+      if (target) copyText(markdownSummary(false), "Selected target summary copied as Markdown.");
+      else announce("Select a target before copying its summary.");
+    });
+    document.getElementById("copyAll").addEventListener("click", () => copyText(markdownSummary(true), "Full report copied as Markdown."));
+    document.getElementById("exportReport").addEventListener("click", () => {
+      renderPrintReport();
+      window.print();
+    });
+    document.getElementById("runAudit").addEventListener("click", runLocalAudit);
+    searchElement.addEventListener("input", () => {
+      reconcileSelection();
+      render();
+    });
     targetsElement.addEventListener("keydown", event => {
       if (event.key === "ArrowDown" || event.key === "ArrowUp") {
         event.preventDefault();
-        selectTarget(selected + (event.key === "ArrowDown" ? 1 : -1));
+        const indices = filteredIndices();
+        if (!indices.length) return;
+        const position = Math.max(0, indices.indexOf(selected));
+        const next = (position + (event.key === "ArrowDown" ? 1 : -1) + indices.length) % indices.length;
+        selectTarget(indices[next], true);
       } else if (event.key === "Enter") {
         event.preventDefault();
-        renderDetails(selected);
+        renderDetails();
+      }
+    });
+    document.addEventListener("keydown", event => {
+      const target = event.target;
+      const typing = target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target?.isContentEditable;
+      if (event.key === "/" && !typing && !dialog.open) {
+        event.preventDefault();
+        searchElement.focus();
+      } else if (event.key === "Escape" && dialog.open) {
+        dialog.close();
+      } else if (event.key === "Escape" && target === searchElement && searchElement.value) {
+        searchElement.value = "";
+        reconcileSelection();
+        render();
       }
     });
 
-    document.getElementById("timestamp").textContent = `LAST RUN  ${report.timestamp}`;
-    renderSummary();
-    renderTargets();
-    if (report.targets.length) renderDetails(0);
-    else detailsElement.append(element("div", "empty", "No targets in this report."));
+    render();
+    setLocalMode(false, "Static Snapshot (CLI/Workflow updates)");
+    connectLocalServer();
   </script>
 </body>
 </html>

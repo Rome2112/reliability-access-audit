@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import socket
 import ssl
 import sys
@@ -32,6 +33,8 @@ COLORS = {
     "SKIP": "\033[90m",
 }
 RESET = "\033[0m"
+DEFAULT_TLS_WARN_DAYS = 30
+DEFAULT_TLS_CRITICAL_DAYS = 7
 
 
 def result(status: str, message: str, remediation: str = "") -> dict[str, Any]:
@@ -101,11 +104,15 @@ def check_uptime(url: str, timeout: float) -> tuple[dict[str, Any], dict[str, st
 
 def _decode_der_certificate(der_certificate: bytes) -> dict[str, Any]:
     pem = ssl.DER_cert_to_PEM_cert(der_certificate)
-    with tempfile.NamedTemporaryFile(mode="w", encoding="ascii") as certificate_file:
+    with tempfile.NamedTemporaryFile(mode="w", encoding="ascii", delete=False) as certificate_file:
         certificate_file.write(pem)
         certificate_file.flush()
+        certificate_path = Path(certificate_file.name)
+    try:
         # The stdlib has no public decoder for certificate metadata from an unverified DER cert.
-        return ssl._ssl._test_decode_cert(certificate_file.name)  # type: ignore[attr-defined]
+        return ssl._ssl._test_decode_cert(str(certificate_path))  # type: ignore[attr-defined]
+    finally:
+        certificate_path.unlink(missing_ok=True)
 
 
 def _common_name(name: Any) -> str:
@@ -116,7 +123,13 @@ def _common_name(name: Any) -> str:
     return "Unknown"
 
 
-def check_tls(host: str, port: int, timeout: float) -> dict[str, Any]:
+def check_tls(
+    host: str,
+    port: int,
+    timeout: float,
+    warn_days: int = DEFAULT_TLS_WARN_DAYS,
+    critical_days: int = DEFAULT_TLS_CRITICAL_DAYS,
+) -> dict[str, Any]:
     try:
         with socket.create_connection((host, port), timeout=timeout) as raw_socket:
             try:
@@ -170,10 +183,10 @@ def check_tls(host: str, port: int, timeout: float) -> dict[str, Any]:
     elif verification_error:
         status, message = "FAIL", f"Certificate validation failed: {verification_error.verify_message}."
         remediation = "Install a trusted certificate whose names cover this hostname and serve its full certificate chain."
-    elif expiration - now < 7 * 86400:
+    elif expiration - now < critical_days * 86400:
         status, message = "FAIL", f"Certificate expires in {days_remaining} day(s)."
         remediation = "Renew the TLS certificate immediately and verify automatic renewal."
-    elif expiration - now < 30 * 86400:
+    elif expiration - now < warn_days * 86400:
         status, message = "WARN", f"Certificate expires in {days_remaining} day(s)."
         remediation = "Schedule certificate renewal before expiration and verify the renewal process."
     else:
@@ -216,6 +229,31 @@ def audit_target(target: dict[str, Any], timeout: float) -> dict[str, Any]:
     name = target.get("name") or target.get("url") or "Unnamed target"
     url = target.get("url")
     checks: dict[str, Any] = {}
+    if target.get("enabled", True) is False:
+        checks = {
+            "uptime": result("SKIP", "Target is disabled in the current configuration."),
+            "tls": result("SKIP", "Target is disabled in the current configuration."),
+            "headers": {
+                header: result("SKIP", "Target is disabled in the current configuration.")
+                for header in HEADERS_TO_CHECK
+            },
+            "dns": result("SKIP", "Target is disabled in the current configuration."),
+        }
+        target_result = {
+            "name": name,
+            "url": url,
+            "enabled": False,
+            "check_dns": bool(target.get("check_dns", False)),
+            "status": "SKIP",
+            "checks": checks,
+        }
+        for option in ("timeout", "tls_warn_days", "tls_critical_days"):
+            if option in target:
+                target_result[option] = target[option]
+        return target_result
+    target_timeout = target.get("timeout", timeout)
+    warn_days = target.get("tls_warn_days", DEFAULT_TLS_WARN_DAYS)
+    critical_days = target.get("tls_critical_days", DEFAULT_TLS_CRITICAL_DAYS)
     try:
         scheme, host, port = parse_target_url(url)
     except ValueError as exc:
@@ -226,9 +264,9 @@ def audit_target(target: dict[str, Any], timeout: float) -> dict[str, Any]:
         checks["headers"] = {}
         checks["dns"] = result("SKIP", "DNS check skipped because the URL is invalid.")
     else:
-        checks["uptime"], response_headers = check_uptime(url, timeout)
+        checks["uptime"], response_headers = check_uptime(url, target_timeout)
         checks["tls"] = (
-            check_tls(host, port, timeout)
+            check_tls(host, port, target_timeout, warn_days, critical_days)
             if scheme == "https"
             else result("SKIP", "TLS check does not apply to an HTTP URL.")
         )
@@ -251,7 +289,18 @@ def audit_target(target: dict[str, Any], timeout: float) -> dict[str, Any]:
         overall = "WARN"
     else:
         overall = "PASS"
-    return {"name": name, "url": url, "status": overall, "checks": checks}
+    target_result = {
+        "name": name,
+        "url": url,
+        "enabled": target.get("enabled", True),
+        "check_dns": target.get("check_dns", False),
+        "status": overall,
+        "checks": checks,
+    }
+    for option in ("timeout", "tls_warn_days", "tls_critical_days"):
+        if option in target:
+            target_result[option] = target[option]
+    return target_result
 
 
 def render_dashboard(template_path: Path, report: dict[str, Any], output_path: Path) -> None:
@@ -278,7 +327,10 @@ def print_summary(report: dict[str, Any]) -> None:
             f"{str(tls_days) if tls_days is not None else '—':<10}"
         )
     summary = report["summary"]
-    print(f"\nTargets: {summary['pass']} PASS, {summary['warn']} WARN, {summary['fail']} FAIL")
+    print(
+        f"\nTargets: {summary['pass']} PASS, {summary['warn']} WARN, "
+        f"{summary['fail']} FAIL, {summary['skip']} SKIP"
+    )
 
 
 def load_targets(config_path: Path) -> list[dict[str, Any]]:
@@ -288,6 +340,34 @@ def load_targets(config_path: Path) -> list[dict[str, Any]]:
         raise ValueError("configuration must contain a non-empty targets array")
     if not all(isinstance(target, dict) for target in targets):
         raise ValueError("each item in targets must be an object")
+    for index, target in enumerate(targets, start=1):
+        if "name" in target and not isinstance(target["name"], str):
+            raise ValueError(f"target {index}: name must be a string")
+        for key in ("enabled", "check_dns"):
+            if key in target and not isinstance(target[key], bool):
+                raise ValueError(f"target {index}: {key} must be true or false")
+        timeout = target.get("timeout")
+        if timeout is not None and (
+            isinstance(timeout, bool)
+            or not isinstance(timeout, (int, float))
+            or not math.isfinite(timeout)
+            or timeout <= 0
+        ):
+            raise ValueError(f"target {index}: timeout must be a positive number")
+        warn_days = target.get("tls_warn_days", DEFAULT_TLS_WARN_DAYS)
+        critical_days = target.get("tls_critical_days", DEFAULT_TLS_CRITICAL_DAYS)
+        if (
+            isinstance(warn_days, bool)
+            or not isinstance(warn_days, int)
+            or isinstance(critical_days, bool)
+            or not isinstance(critical_days, int)
+            or critical_days <= 0
+            or warn_days <= critical_days
+        ):
+            raise ValueError(
+                f"target {index}: tls_warn_days and tls_critical_days must be integers "
+                "with tls_warn_days greater than tls_critical_days greater than zero"
+            )
     return targets
 
 
@@ -311,7 +391,7 @@ def main(argv: list[str] | None = None) -> int:
     audited = [audit_target(target, args.timeout) for target in targets]
     counts = {
         status.lower(): sum(target["status"] == status for target in audited)
-        for status in ("PASS", "WARN", "FAIL")
+        for status in ("PASS", "WARN", "FAIL", "SKIP")
     }
     report = {
         "timestamp": datetime.now(timezone.utc).isoformat(timespec="seconds"),

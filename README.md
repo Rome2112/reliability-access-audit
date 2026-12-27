@@ -16,7 +16,7 @@ The dashboard uses **↑ / ↓** to select a target, **Enter** to inspect findin
 
 Targets can be edited in the browser as a localStorage draft, imported/exported as `targets.json`, and disabled or configured with per-target request timeouts and TLS warning/critical day thresholds. Load another `report.json` to compare snapshots; status changes and latency increases greater than 20% and 50 ms are highlighted. Markdown handoff actions copy remediation for a finding, the selected target, or the full report. **Export Report** opens a print-friendly light report.
 
-The page remains a standalone snapshot with `file://` and on GitHub Pages; those modes show **Static Snapshot (CLI/Workflow updates)**. For on-demand local scans, generate the first snapshot and start the loopback-only server:
+The page remains a standalone snapshot with `file://` and on GitHub Pages; those modes show **Static Snapshot (CLI/Workflow updates)**. Browser-edited targets are drafts only in those modes. Export `targets.json` and run `python audit.py --config targets.json` to inspect them, or start the loopback-only server to run from the editor:
 
 ```sh
 python audit.py

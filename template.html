@@ -39,6 +39,7 @@
     .tool-button, .small-button { padding: 7px 9px; border: 1px solid var(--line); background: var(--panel); color: var(--blue); white-space: nowrap; }
     .tool-button:hover, .small-button:hover, .tool-button[aria-pressed="true"] { border-color: var(--cyan); background: var(--panel-raised); color: var(--cyan); }
     .tool-button:disabled { cursor: not-allowed; opacity: .45; }
+    .small-button:disabled { cursor: not-allowed; opacity: .42; color: var(--muted); }
     .search-wrap { position: relative; flex: 1; min-width: 115px; max-width: 280px; }
     .search-wrap::before { position: absolute; top: 50%; left: 9px; color: var(--muted); content: "/"; transform: translateY(-50%); pointer-events: none; }
     #search { width: 100%; padding: 7px 8px 7px 23px; border: 1px solid var(--line); background: var(--bg); color: var(--text); }
@@ -98,6 +99,8 @@
     .field input:not([type="checkbox"]) { width: 100%; min-width: 0; padding: 7px; border: 1px solid var(--line); background: var(--bg); color: var(--text); }
     .field.wide { grid-column: 1 / -1; }
     .check-field { display: flex; align-items: center; gap: 7px; color: var(--blue); font-size: 10px; }
+    .run-mode-note { padding: 7px; border-left: 2px solid var(--yellow); background: var(--bg); color: var(--yellow); font-size: 10px; line-height: 1.5; }
+    .run-mode-note.local { border-color: var(--green); color: var(--green); }
     .file-label { position: relative; }
     .file-input { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
     .file-input:focus-visible + .tool-button { outline: 2px solid var(--cyan); outline-offset: 2px; }
@@ -220,6 +223,7 @@
           <span></span>
           <label class="check-field"><input id="targetEnabled" type="checkbox" checked> Enabled</label>
           <label class="check-field"><input id="targetDns" type="checkbox"> Check DNS</label>
+          <div class="field wide run-mode-note" id="runModeNote" role="status"></div>
           <div class="field wide" id="editor-status" role="status"></div>
           <div class="field wide" style="display:flex;flex-direction:row;gap:6px;flex-wrap:wrap">
             <button class="small-button" id="deleteTarget" type="button">Delete</button>
@@ -649,6 +653,11 @@
       mode.textContent = message;
       document.getElementById("runAudit").hidden = !available;
       document.getElementById("saveAndRun").disabled = !available;
+      const runModeNote = document.getElementById("runModeNote");
+      runModeNote.classList.toggle("local", available);
+      runModeNote.textContent = available
+        ? "Local audit server is connected. Saving and running will inspect these targets and refresh this report."
+        : "Static Snapshot: this draft is saved only in this browser; this page cannot run inspections. Export targets.json and run `python audit.py --config targets.json`, or start `python serve.py` and open http://127.0.0.1:8000 to run here.";
     }
 
     function replaceReport(nextReport) {

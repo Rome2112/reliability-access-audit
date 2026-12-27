@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Reliability &amp; Access Audit</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #07121b;
+      --panel: #0c1c29;
+      --panel-raised: #102636;
+      --line: #1b3c50;
+      --text: #d8e8f2;
+      --muted: #8da8b8;
+      --cyan: #66e3f3;
+      --blue: #91cfff;
+      --green: #83e6a6;
+      --yellow: #ffd479;
+      --red: #ff858c;
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      font-size: 14px;
+    }
+    * { box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; }
+    body { background: var(--bg); color: var(--text); }
+    button { color: inherit; font: inherit; }
+    .app { display: grid; grid-template-rows: 76px 1fr 34px; height: 100dvh; min-height: 0; padding: 0 26px; }
+    header { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); gap: 16px; }
+    .brand { display: flex; align-items: center; gap: 14px; min-width: 0; }
+    .mark { display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid var(--cyan); color: var(--cyan); font-weight: 800; }
+    h1 { margin: 0; color: var(--blue); font-size: 16px; letter-spacing: .08em; text-transform: uppercase; }
+    .subtitle { margin-top: 5px; color: var(--muted); font-size: 11px; }
+    .timestamp { color: var(--muted); font-size: 11px; text-align: right; white-space: nowrap; }
+    main { display: grid; grid-template-columns: minmax(260px, 34%) 1fr; gap: 18px; min-height: 0; padding: 18px 0; }
+    .overview, .details { min-width: 0; min-height: 0; background: var(--panel); border: 1px solid var(--line); }
+    .overview { display: grid; grid-template-rows: auto 1fr; }
+    .summary { display: grid; grid-template-columns: repeat(3, 1fr); padding: 14px; border-bottom: 1px solid var(--line); gap: 8px; }
+    .metric { padding: 10px 8px; background: var(--bg); text-align: center; }
+    .metric strong { display: block; font-size: 22px; line-height: 1.25; }
+    .metric span { display: block; margin-top: 4px; color: var(--muted); font-size: 10px; letter-spacing: .1em; }
+    .pass { color: var(--green); } .warn { color: var(--yellow); } .fail { color: var(--red); } .skip { color: var(--muted); }
+    .target-list { min-height: 0; overflow: auto; padding: 8px; scrollbar-width: none; }
+    .target { display: block; width: 100%; padding: 13px; margin: 0 0 6px; border: 1px solid transparent; background: transparent; text-align: left; cursor: pointer; }
+    .target:hover, .target[aria-selected="true"] { background: var(--panel-raised); border-color: var(--line); }
+    .target:focus-visible, button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+    .target-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .target-name { overflow: hidden; color: var(--blue); font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+    .badge { font-size: 10px; letter-spacing: .06em; }
+    .target-url { display: block; margin-top: 7px; overflow: hidden; color: var(--muted); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+    .details { padding: 20px 22px; overflow: auto; scrollbar-width: none; }
+    .target-list::-webkit-scrollbar, .details::-webkit-scrollbar { display: none; }
+    .detail-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+    h2 { margin: 0; color: var(--cyan); font-size: 18px; }
+    .detail-url { margin-top: 8px; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+    .check-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding-top: 15px; }
+    .check { min-width: 0; padding: 13px; background: var(--bg); border: 1px solid var(--line); }
+    .check-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--blue); font-size: 12px; font-weight: 700; }
+    .check-message { margin-top: 9px; color: var(--text); line-height: 1.5; overflow-wrap: anywhere; }
+    .check-meta { margin-top: 8px; color: var(--muted); font-size: 11px; overflow-wrap: anywhere; }
+    .remediation { margin-top: 10px; padding-top: 9px; border-top: 1px dashed var(--line); color: var(--yellow); font-size: 11px; line-height: 1.5; }
+    .remediation::before { content: "ACTION  "; color: var(--yellow); font-weight: 700; }
+    .empty { color: var(--muted); padding: 16px; }
+    footer { display: flex; align-items: center; justify-content: space-between; color: var(--muted); font-size: 10px; border-top: 1px solid var(--line); }
+    kbd { padding: 2px 5px; border: 1px solid var(--line); background: var(--panel); color: var(--blue); font: inherit; }
+    @media (max-width: 700px) {
+      .app { grid-template-rows: 64px 1fr 30px; padding: 0 12px; }
+      header { min-width: 0; }
+      .mark { display: none; } h1 { font-size: 13px; }
+      .timestamp { max-width: 45%; overflow: hidden; text-overflow: ellipsis; }
+      main { grid-template-columns: minmax(145px, 38%) 1fr; gap: 8px; padding: 9px 0; }
+      .summary { padding: 7px; gap: 4px; } .metric { padding: 8px 2px; }
+      .metric strong { font-size: 17px; } .metric span { font-size: 8px; }
+      .target { padding: 10px 7px; } .target-name { font-size: 11px; }
+      .details { padding: 13px 10px; } h2 { font-size: 14px; }
+      .check-grid { grid-template-columns: 1fr; gap: 7px; padding-top: 9px; }
+      .check { padding: 10px; } .check-message { font-size: 11px; }
+      footer { font-size: 9px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <div class="mark" aria-hidden="true">RA</div>
+        <div>
+          <h1>Reliability &amp; Access Audit</h1>
+          <div class="subtitle">ENDPOINT OPERATIONS / HYGIENE SNAPSHOT</div>
+        </div>
+      </div>
+      <div class="timestamp" id="timestamp"></div>
+    </header>
+    <main>
+      <section class="overview" aria-label="Audit targets">
+        <div class="summary" id="summary"></div>
+        <nav class="target-list" id="targets" role="listbox" aria-label="Targets"></nav>
+      </section>
+      <section class="details" id="details" aria-live="polite" aria-label="Selected target details"></section>
+    </main>
+    <footer>
+      <span>LOCAL SNAPSHOT · NO EXTERNAL ASSETS</span>
+      <span><kbd>↑</kbd> <kbd>↓</kbd> navigate &nbsp; <kbd>↵</kbd> inspect</span>
+    </footer>
+  </div>
+  <script>
+    "use strict";
+    const report = __REPORT_DATA__;
+    const targetsElement = document.getElementById("targets");
+    const detailsElement = document.getElementById("details");
+    let selected = 0;
+
+    function element(tag, className, text) {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text !== undefined) node.textContent = text;
+      return node;
+    }
+
+    function statusClass(status) { return (status || "SKIP").toLowerCase(); }
+
+    function renderSummary() {
+      const root = document.getElementById("summary");
+      [["pass", "PASS"], ["warn", "WARN"], ["fail", "FAIL"]].forEach(([key, label]) => {
+        const metric = element("div", "metric");
+        metric.append(element("strong", key, report.summary[key] ?? 0));
+        metric.append(element("span", "", label));
+        root.append(metric);
+      });
+    }
+
+    function renderDetails(index) {
+      const target = report.targets[index];
+      detailsElement.replaceChildren();
+      const heading = element("div", "detail-heading");
+      const copy = element("div");
+      copy.append(element("h2", "", target.name || "Unnamed target"));
+      copy.append(element("div", "detail-url", target.url || "No URL configured"));
+      heading.append(copy);
+      heading.append(element("span", `badge ${statusClass(target.status)}`, target.status));
+      detailsElement.append(heading);
+
+      const grid = element("div", "check-grid");
+      const labels = { uptime: "HTTP / UPTIME", tls: "TLS CERTIFICATE", dns: "DNS RESOLUTION" };
+      Object.entries(target.checks || {}).forEach(([name, check]) => {
+        if (name === "headers") {
+          Object.entries(check || {}).forEach(([header, item]) => {
+            grid.append(checkCard(header.toUpperCase(), item));
+          });
+        } else {
+          grid.append(checkCard(labels[name] || name.toUpperCase(), check));
+        }
+      });
+      if (!grid.childElementCount) grid.append(element("div", "empty", "No check results available."));
+      detailsElement.append(grid);
+    }
+
+    function checkCard(label, check) {
+      const card = element("article", "check");
+      const title = element("div", "check-title");
+      title.append(element("span", "", label));
+      title.append(element("span", `badge ${statusClass(check.status)}`, check.status));
+      card.append(title, element("div", "check-message", check.message || "No details."));
+      const meta = [];
+      if (check.status_code !== undefined) meta.push(`HTTP ${check.status_code}`);
+      if (check.latency_ms !== undefined) meta.push(`${check.latency_ms} ms`);
+      if (check.issuer) meta.push(`Issuer: ${check.issuer}`);
+      if (check.days_until_expiration !== undefined && check.days_until_expiration !== null) {
+        meta.push(`${check.days_until_expiration} days to expiry`);
+      }
+      if (check.addresses?.length) meta.push(`IP: ${check.addresses.join(", ")}`);
+      if (meta.length) card.append(element("div", "check-meta", meta.join(" · ")));
+      if (check.remediation) card.append(element("div", "remediation", check.remediation));
+      return card;
+    }
+
+    function renderTargets() {
+      targetsElement.replaceChildren();
+      report.targets.forEach((target, index) => {
+        const button = element("button", "target");
+        button.type = "button";
+        button.setAttribute("role", "option");
+        button.setAttribute("aria-selected", String(index === selected));
+        button.setAttribute("aria-label", `${target.name}: ${target.status}`);
+        const top = element("span", "target-top");
+        top.append(element("span", "target-name", target.name || "Unnamed target"));
+        top.append(element("span", `badge ${statusClass(target.status)}`, target.status));
+        button.append(top, element("span", "target-url", target.url || "No URL configured"));
+        button.addEventListener("click", () => selectTarget(index));
+        targetsElement.append(button);
+      });
+    }
+
+    function selectTarget(index) {
+      if (!report.targets.length) return;
+      selected = (index + report.targets.length) % report.targets.length;
+      renderTargets();
+      renderDetails(selected);
+      targetsElement.children[selected]?.focus();
+    }
+
+    targetsElement.addEventListener("keydown", event => {
+      if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        event.preventDefault();
+        selectTarget(selected + (event.key === "ArrowDown" ? 1 : -1));
+      } else if (event.key === "Enter") {
+        event.preventDefault();
+        renderDetails(selected);
+      }
+    });
+
+    document.getElementById("timestamp").textContent = `LAST RUN  ${report.timestamp}`;
+    renderSummary();
+    renderTargets();
+    if (report.targets.length) renderDetails(0);
+    else detailsElement.append(element("div", "empty", "No targets in this report."));
+  </script>
+</body>
+</html>
